@@ -9,7 +9,75 @@
     <p>Author: Marcus Erlandsson. Source code: https://github.com/mackeian/gic/</p>
 
     <h2>How do I use it?</h2>
-    <a href="https://github.com/mackeian/gic/" target="_blank">View manual on github</a>
+    <p>New senders are moved from your inbox to <strong>--Screen</strong>. Go there and choose:</p>
+    <table class="table is-narrow" style="width: auto;">
+      <thead><tr><th>You do this</th><th>This happens</th></tr></thead>
+      <tbody>
+        <tr><td>Add the label <strong>--Allow</strong></td><td>Future mail from the sender reaches your inbox</td></tr>
+        <tr><td>Add the label <strong>--Disallow</strong></td><td>Future mail from the sender skips your inbox. You find it under <strong>--Blocked</strong></td></tr>
+        <tr><td>Mark a mail in --Screen as spam</td><td>Same as --Disallow, and Gmail learns from it too</td></tr>
+        <tr><td>Add <strong>--Allow</strong> to a mail in --Blocked</td><td>The sender is allowed again</td></tr>
+      </tbody>
+    </table>
+    <p>It can take up to 10 minutes. <a href="https://github.com/mackeian/gic/" target="_blank">View the full manual on github</a></p>
+
+    <p>
+      <strong>--Disallow</strong> is the button you press. GIC adds the sender to your Disallowed list and removes the label.<br>
+      <strong>--Blocked</strong> is the result: the mail GIC has kept out of your inbox. Nothing is deleted, unless you turn on cleanup (see below).
+    </p>
+
+    <h2>What does it do by itself?</h2>
+
+    <h4>1. Allows people you have emailed</h4>
+    <p>If you have sent mail to someone, their mail reaches your inbox without screening.</p>
+
+    <h4>2. Blocks whole domains</h4>
+    <p>When you have disallowed several addresses at the same domain, every sender at that domain is blocked.</p>
+    <p>These are never blocked automatically:</p>
+    <ul>
+      <li>Shared domains, such as gmail.com</li>
+      <li>Your own domain</li>
+      <li>Domains where you have allowed someone</li>
+    </ul>
+
+    <h4>3. Cleans up old mail</h4>
+    <p>Every night, GIC looks for old mail in --Blocked, and in --Screen if you never reviewed it. <strong>CLEANUP_MODE</strong> decides what happens to it:</p>
+    <table class="table is-narrow" style="width: auto;">
+      <thead><tr><th>Option</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PREVIEW</strong> (default)</td><td>Nothing is trashed. The mail is only listed in the tab CLEANUP PREVIEW.</td></tr>
+        <tr><td><strong>ON</strong></td><td>The mail is moved to Trash. Gmail deletes it after 30 days.</td></tr>
+        <tr><td><strong>OFF</strong></td><td>Nothing happens.</td></tr>
+      </tbody>
+    </table>
+    <p>These are never trashed:</p>
+    <ul>
+      <li>Starred mail</li>
+      <li>Threads you have written in</li>
+      <li>Mail with any other label of yours</li>
+      <li>Mail in the inbox</li>
+    </ul>
+
+    <h2>Your settings</h2>
+    <p>Change these in the SETTINGS tab of <a href="<?= data.database_url ?>" target="_blank">your spreadsheet</a>. Your sender lists are there too, with the reason each sender was added.</p>
+    <table class="table is-narrow" style="width: auto;">
+      <thead><tr><th>Setting</th><th>Your value</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>CLEANUP_MODE</td><td><strong><?= data.settings.CLEANUP_MODE ?></strong></td><td>PREVIEW, ON or OFF, see above</td></tr>
+        <tr><td>TRASH_BLOCKED_AFTER_DAYS</td><td><strong><?= data.settings.TRASH_BLOCKED_AFTER_DAYS ?></strong></td><td>Days before mail in --Blocked counts as old</td></tr>
+        <tr><td>TRASH_SCREENED_AFTER_DAYS</td><td><strong><?= data.settings.TRASH_SCREENED_AFTER_DAYS ?></strong></td><td>Days before unreviewed mail in --Screen counts as old</td></tr>
+        <tr><td>BLOCK_DOMAIN_AFTER_SENDERS</td><td><strong><?= data.settings.BLOCK_DOMAIN_AFTER_SENDERS ?></strong></td><td>Disallowed addresses needed to block a whole domain. 0 = never block domains.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What's new (December 2026)</h2>
+    <ul>
+      <li>Marking a mail as spam now disallows the sender. Before, it had no effect here.</li>
+      <li>Your latest choice counts. Before, --Disallow had no effect on a sender you had allowed.</li>
+      <li>Whole domains can be disallowed, and people you have emailed are allowed automatically.</li>
+      <li>Only the real email address is compared, so a fake display name no longer lets a stranger in.</li>
+      <li>Mail from disallowed senders gets the label --Blocked, and old mail can be cleaned up.</li>
+    </ul>
     
     <h2>Installation checks</h2>
     <p>✅ = OK, ❌ = Failure</p>
@@ -26,27 +94,26 @@
           <li>
         <? if (data.label_screen) { ?>✅<? } else {?>❌<? } ?> Screen label (all unknown email senders, for screening) 
           </li>
+          <li>
+        <? if (data.label_blocked) { ?>✅<? } else {?>❌<? } ?> Blocked label (archived emails from disallowed senders) 
+          </li>
         </ul>
       </li>
       <li>Triggers (<a href="https://script.google.com/home/triggers" target="_blank">All your triggers</a>)
         <ul>
           <li>
-            <? if (data.trigger_allowed) { ?>✅<? } else {?>❌<? } ?> Trigger for allowed labels
+            <? if (data.trigger_run) { ?>✅<? } else {?>❌<? } ?> Trigger for learning and filtering (every 10 minutes)
           </li>
           <li>
-              <? if (data.trigger_disallowed) { ?>✅<? } else {?>❌<? } ?> Trigger for disallowed labels
-          </li>
-          <li>
-              <? if (data.trigger_move) { ?>✅<? } else {?>❌<? } ?> Trigger for moving emails
+            <? if (data.trigger_cleanup) { ?>✅<? } else {?>❌<? } ?> Trigger for cleanup (every night)
           </li>
         </ul>
       </li>
     </ul>
 
     <h3 class="subtitle">Manually running tasks (only needed for testing)</h3>
-    <button class="button" onclick="google.script.run.updated_allowed_senders_from_labelled_threads();">Update ✔ allowed senders, from labelled emails</button>
-    <button class="button" onclick="google.script.run.updated_disallowed_senders_from_labelled_threads();">Update 🚫 disallowed senders, from labelled emails</button>
-    <button class="button" onclick="google.script.run.move_unknown_and_disallowed_senders_from_inbox();">Move ? unknown and 🚫 disallowed senders from Inbox</button>
+    <button class="button" onclick="google.script.run.gic_run();">Learn and filter the inbox now</button>
+    <button class="button" onclick="google.script.run.gic_preview_cleanup();">List what cleanup would trash (trashes nothing)</button>
     
   </body>
 </html>
